@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>SFC</title>
+
+  <!-- Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- jsPDF + autoTable (for PDF) -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+
+  <style>
+    body { font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+    /* ---------- Inputs ---------- */
+    .field { display: grid; gap: .4rem; }
+    .label { font-size: .75rem; font-weight: 800; letter-spacing: .02em; color: rgba(255,255,255,.65); }
+    .hint { font-size: .75rem; color: rgba(255,255,255,.55); }
+
+    .input-dark{
+      height:48px; width:100%;
+      border-radius:18px;
+      border:1px solid rgba(236,72,153,.35);
+      background:rgba(255,255,255,.04);
+      padding:0 14px;
+      font-size:14px; font-weight:700;
+      color:#fff; outline:none;
+      transition:120ms ease;
+      box-shadow:0 0 0 0 rgba(34,197,94,0);
+    }
+    .input-dark::placeholder{ color:rgba(255,255,255,.35); font-weight:700; }
+    .input-dark:focus{
+      border-color:rgba(34,197,94,.95);
+      box-shadow:0 0 0 4px rgba(34,197,94,.15);
+      background:rgba(255,255,255,.06);
+    }
+
+    /* ---------- Buttons ---------- */
+    .btn-green{
+      height:48px; border-radius:18px;
+      background:#22c55e; color:#000;
+      font-weight:900; letter-spacing:.01em;
+      transition:120ms ease;
+    }
+    .btn-green:hover{ opacity:.95; }
+    .btn-green:active{ transform:scale(.99); }
+
+    .btn-ghost{
+      height:48px; border-radius:18px;
+      border:1px solid rgba(236,72,153,.35);
+      background:rgba(255,255,255,.04);
+      font-weight:900;
+      transition:120ms ease;
+    }
+    .btn-ghost:hover{ background:rgba(255,255,255,.08); }
+
+    /* ---------- Bottom nav ---------- */
+    .navBtn{
+      height:52px; border-radius:18px;
+      border:1px solid rgba(236,72,153,.28);
+      background:rgba(255,255,255,.04);
+      display:grid; place-items:center;
+      color:rgba(255,255,255,.85);
+      transition:120ms ease;
+    }
+    .navBtn:hover{ background:rgba(255,255,255,.08); }
+    .navBtnActive{
+      background:#22c55e;
+      border-color:rgba(34,197,94,.55);
+      color:#000;
+    }
+
+    .hidden{ display:none; }
+  </style>
+  
+</head>
+
+<body class="bg-black text-white">
+  
+  <header class="sticky top-0 z-40 border-b border-pink-500/40 bg-black/80 backdrop-blur">
+    <div class="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-xl border border-pink-500/50 bg-black grid place-items-center">
+          <span class="font-extrabold text-green-400">SFC</span>
+        </div>
+        <div class="text-xs text-white/60">Entry & Exit</div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="topUserType" class="hidden text-xs font-semibold px-3 py-1 rounded-full border border-pink-500/40 bg-white/5">
+          General
+        </span>
+        <!-- removed top email -->
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 pt-4 pb-24">
+    <!-- AUTH SCREEN -->
+    <section id="authScreen" class="grid gap-4 md:grid-cols-2">
+      <div class="rounded-3xl border border-pink-500/40 bg-white/5 p-6">
+        <h1 class="text-2xl md:text-3xl font-extrabold leading-tight">
+          Track Entry & Exit <span class="text-green-400">fast</span>.
+        </h1>
+        <p class="mt-3 text-sm text-white/70">
+          Live updates. Owner can Exit. Admin tools included.
+        </p>
+      </div>
+
+      <div class="rounded-3xl border border-pink-500/40 bg-white/5 p-6">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="authTitle" class="text-lg font-extrabold">Login</h2>
+          <button id="authToggleBtn" type="button" class="text-sm font-semibold text-green-400 hover:underline">
+            Create account
+          </button>
+        </div>
+
+        <form id="loginForm" class="mt-5 grid gap-4">
+          <div class="field">
+            <label class="label" for="loginEmail">Email</label>
+            <input id="loginEmail" type="email" placeholder="you@example.com" class="input-dark" required>
+          </div>
+          <div class="field">
+            <label class="label" for="loginPassword">Password</label>
+            <input id="loginPassword" type="password" minlength="6" placeholder="••••••••" class="input-dark" required>
+          </div>
+          <button class="btn-green" type="submit">Login</button>
+          <div id="loginMsg" class="text-sm text-white/70"></div>
+        </form>
+
+        <form id="registerForm" class="mt-5 grid gap-4 hidden">
+          <div class="field">
+            <label class="label" for="registerEmail">Email</label>
+            <input id="registerEmail" type="email" placeholder="you@example.com" class="input-dark" required>
+          </div>
+          <div class="field">
+            <label class="label" for="registerPassword">Password</label>
+            <input id="registerPassword" type="password" minlength="6" placeholder="Create a password" class="input-dark" required>
+          </div>
+          <button class="btn-green" type="submit">Sign Up</button>
+          <div id="registerMsg" class="text-sm text-white/70"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- APP SHELL -->
+    <section id="appShell" class="hidden">
+      <!-- HOME -->
+      <section id="pageHome" class="space-y-4">
+
+        <!-- Home header + search + entry -->
+        <div class="rounded-3xl border border-pink-500/40 bg-white/5 p-4">
+          <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 class="text-lg font-extrabold">Home</h2>
+              <p class="text-sm text-white/60">Shows all entries (active + exited).</p>
+            </div>
+
+            <div class="flex gap-2 w-full md:w-auto">
+              <input id="searchInput" class="input-dark w-full md:w-80" placeholder="Search name / CDC / phone / position" />
+              <button id="btnNewEntry" class="btn-green whitespace-nowrap px-4">+ Entry</button>
+            </div>
+          </div>
+
+          <!-- ADMIN BUTTONS (only show for admin via app.js) -->
+          <div class="mt-3 grid gap-2 md:grid-cols-2 hidden" id="adminToolsWrap">
+            <button id="btnExportPdf" class="btn-ghost px-4">Download Main PDF</button>
+            <button id="btnMonthlyReport" class="btn-ghost px-4">Monthly Report + PDF</button>
+          </div>
+        </div>
+
+        <!-- Desktop table -->
+        <div class="hidden md:block rounded-3xl border border-pink-500/40 bg-white/5 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="text-xs text-white/60">
+              <tr class="border-b border-pink-500/20">
+                <th class="py-3 px-3">#</th>
+                <th class="py-3 px-3">Status</th>
+                <th class="py-3 px-3">Name</th>
+                <th class="py-3 px-3">CDC</th>
+                <th class="py-3 px-3">Exp</th>
+                <th class="py-3 px-3">Phone</th>
+                <th class="py-3 px-3">Position</th>
+                <th class="py-3 px-3">Entry</th>
+                <th class="py-3 px-3">Exit</th>
+                <th class="py-3 px-3">Night</th>
+                <th class="py-3 px-3">Action</th>
+              </tr>
+            </thead>
+            <tbody id="logTbody" class="divide-y divide-pink-500/10"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile list -->
+        <div id="mobileList" class="md:hidden space-y-3"></div>
+      </section>
+
+
+      <!-- ACCOUNT -->
+      <section id="pageAccount" class="hidden space-y-4">
+        <div class="rounded-3xl border border-pink-500/40 bg-white/5 p-6">
+          <h2 class="text-lg font-extrabold">Account</h2>
+
+          <div class="mt-4 grid gap-3 md:grid-cols-2">
+            <div class="rounded-2xl border border-pink-500/30 bg-black p-4">
+              <div class="text-xs text-white/60">Email</div>
+              <div id="accountEmail" class="mt-1 font-bold">—</div>
+            </div>
+
+            <div class="rounded-2xl border border-pink-500/30 bg-black p-4">
+              <div class="text-xs text-white/60">User type</div>
+              <div id="accountType" class="mt-1 font-bold text-green-400">General</div>
+            </div>
+          </div>
+
+          <button id="btnLogout" class="mt-4 w-full btn-ghost">Logout</button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- Bottom Nav -->
+  <nav id="bottomNav" class="fixed bottom-0 left-0 right-0 z-50 border-t border-pink-500/40 bg-black/90 backdrop-blur">
+    <div class="mx-auto max-w-6xl px-3 py-2">
+      <div class="grid grid-cols-2 gap-3">
+        <button class="navBtn navBtnActive" data-page="Home" aria-label="Home">
+          <svg viewBox="0 0 24 24" class="h-6 w-6"><path fill="currentColor" d="M12 3 3 10v11h6v-7h6v7h6V10z"/></svg>
+        </button>
+
+        <button class="navBtn" data-page="Account" aria-label="Account">
+          <svg viewBox="0 0 24 24" class="h-6 w-6"><path fill="currentColor" d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Entry Modal (Tailwind) -->
+  <div id="entryModal" class="hidden fixed inset-0 z-[60]">
+    <div class="absolute inset-0 bg-black/70"></div>
+    <div class="relative mx-auto max-w-lg p-4 mt-10">
+      <div class="rounded-3xl border border-pink-500/40 bg-black p-5">
+        <div class="flex items-center justify-between">
+          <h3 class="font-extrabold">New Entry</h3>
+          <button id="closeEntryModal" type="button" class="text-white/60 hover:text-white">✕</button>
+        </div>
+
+            <form id="entryForm" class="mt-5 grid gap-4">
+              <div class="field">
+                <label class="label" for="name">Name</label>
+                <input id="name" class="input-dark" placeholder="Full name" required>
+              </div>
+
+  <div class="field">
+    <label class="label" for="cdc">CDC No.</label>
+    <input id="cdc" class="input-dark" placeholder="CDC number" required>
+  </div>
+
+  <div class="field">
+    <label class="label" for="phone">Phone</label>
+    <input id="phone" class="input-dark" placeholder="01XXXXXXXXX">
+  </div>
+
+  <!-- ✅ Position dropdown -->
+  <div class="field">
+    <label class="label" for="position">Position</label>
+    <select id="position" class="input-dark" required>
+      <option value="" disabled selected>Choose position…</option>
+      <option>Captain</option>
+      <option>Chief Eng</option>
+      <option>Chief Officer</option>
+      <option>Second Eng</option>
+      <option>Second Officer</option>
+      <option>Third Eng</option>
+      <option>Third Officer</option>
+      <option>Electrician</option>
+      <option>FCW</option>
+      <option>Engine Cadet</option>
+      <option>Engine Crew</option>
+      <option>Deck Cadet</option>
+      <option>Deck Crew</option>
+      <option>Other</option>
+    </select>
+  </div>
+
+  <!-- ✅ Experience dropdown -->
+  <div class="field">
+    <label class="label" for="experience">Experience</label>
+    <select id="experience" class="input-dark" required>
+      <option value="" disabled selected>Choose…</option>
+      <option value="Fresher">Fresher</option>
+      <option value="Experienced">Experienced</option>
+    </select>
+  </div>
+
+  <button class="btn-green" type="submit">Save Entry</button>
+</form>
+
+        <p class="mt-3 text-xs text-white/60">Entry time is automatic (server time).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✅ Monthly Report Modal (Tailwind) -->
+  <div id="reportModal" class="hidden fixed inset-0 z-[60]">
+    <div class="absolute inset-0 bg-black/70"></div>
+    <div class="relative mx-auto max-w-6xl p-4 mt-8">
+      <div class="rounded-3xl border border-pink-500/40 bg-black p-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-extrabold">Monthly Report (Exit Date)</h3>
+            <p class="text-xs text-white/60">Admin only • Click Generate then Download PDF</p>
+          </div>
+          <button id="closeReportModal" type="button" class="text-white/60 hover:text-white">✕</button>
+        </div>
+
+        <div class="mt-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div class="grid grid-cols-2 gap-2 md:flex md:gap-3">
+            <div class="field">
+              <label class="label" for="reportMonth">Month</label>
+              <select id="reportMonth" class="input-dark" style="height:48px;">
+                <option value="0">January</option><option value="1">February</option><option value="2">March</option>
+                <option value="3">April</option><option value="4">May</option><option value="5">June</option>
+                <option value="6">July</option><option value="7">August</option><option value="8">September</option>
+                <option value="9">October</option><option value="10">November</option><option value="11">December</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label class="label" for="reportYear">Year</label>
+              <input id="reportYear" type="number" class="input-dark" min="2000" max="2100" />
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="btnGenerateReport" class="btn-green px-4">Generate</button>
+            <button id="btnReportPdf" class="btn-ghost px-4">Download PDF</button>
+          </div>
+        </div>
+
+        <div id="reportStatus" class="mt-3 text-sm text-white/70"></div>
+
+        <!-- Summary -->
+        <div class="mt-4 grid gap-2 md:grid-cols-4">
+          <div class="rounded-2xl border border-pink-500/20 bg-white/5 p-3">
+            <div class="text-xs text-white/60">Total Exits</div>
+            <div id="sumExits" class="text-xl font-extrabold">0</div>
+          </div>
+          <div class="rounded-2xl border border-pink-500/20 bg-white/5 p-3">
+            <div class="text-xs text-white/60">Total Nights</div>
+            <div id="sumNights" class="text-xl font-extrabold">0</div>
+          </div>
+          <div class="rounded-2xl border border-pink-500/20 bg-white/5 p-3">
+            <div class="text-xs text-white/60">Avg Nights/Exit</div>
+            <div id="sumAvg" class="text-xl font-extrabold">0</div>
+          </div>
+          <div class="rounded-2xl border border-pink-500/20 bg-white/5 p-3">
+            <div class="text-xs text-white/60">Top Person</div>
+            <div id="sumTop" class="text-sm font-extrabold">—</div>
+          </div>
+        </div>
+
+        <!-- Tables -->
+        <div class="mt-4 grid gap-3">
+          <div class="rounded-2xl border border-pink-500/20 bg-white/5 overflow-x-auto">
+            <div class="p-3 text-sm font-extrabold">Details</div>
+            <table class="w-full text-sm">
+              <thead class="text-xs text-white/60">
+                <tr class="border-b border-pink-500/20">
+                  <th class="py-3 px-3">#</th>
+                  <th class="py-3 px-3">Name</th>
+                  <th class="py-3 px-3">CDC</th>
+                  <th class="py-3 px-3">Phone</th>
+                  <th class="py-3 px-3">Reference</th>
+                  <th class="py-3 px-3">Position</th>
+                  <th class="py-3 px-3">Experience</th>
+                  <th class="py-3 px-3">Entry</th>
+                  <th class="py-3 px-3">Exit</th>
+                  <th class="py-3 px-3">Night</th>
+                </tr>
+              </thead>
+              <tbody id="reportTbody" class="divide-y divide-pink-500/10"></tbody>
+            </table>
+          </div>
+
+          <div class="rounded-2xl border border-pink-500/20 bg-white/5 overflow-x-auto">
+            <div class="p-3 text-sm font-extrabold">Per-person Summary</div>
+            <table class="w-full text-sm">
+              <thead class="text-xs text-white/60">
+                <tr class="border-b border-pink-500/20">
+                  <th class="py-3 px-3">#</th>
+                  <th class="py-3 px-3">Name</th>
+                  <th class="py-3 px-3">CDC</th>
+                  <th class="py-3 px-3">Visits</th>
+                  <th class="py-3 px-3">Total Nights</th>
+                </tr>
+              </thead>
+              <tbody id="personTbody" class="divide-y divide-pink-500/10"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="mt-4 flex justify-end">
+          <button id="closeReportModal2" class="btn-ghost px-4">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
